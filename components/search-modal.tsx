@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { LoaderCircle, Search } from "lucide-react"
+import { Icon, LoaderCircle, Search } from "lucide-react"
 
 import { slugifyAreaName } from "@/lib/slugify"
 import { Button } from "@/components/ui/button"
@@ -271,9 +271,9 @@ export function SearchModal({
                   </option>
                 ))}
               </select>
-
               {mode === "grade" ? (
                 <>
+                <p className="text-sm font-medium">Schwierigkeitsgrade</p>
                   <div className="flex flex-wrap gap-1" role="group" aria-label="Schwierigkeitsgrade auswählen">
                     {Array.from({ length: 11 }, (_, index) => index + 1).map((grade) => (
                       <Button
@@ -281,7 +281,7 @@ export function SearchModal({
                         type="button"
                         size="xs"
                         variant={grades.includes(grade) ? "default" : "outline"}
-                        className="w-7 px-0"
+                        className="w-7 p-3"
                         aria-pressed={grades.includes(grade)}
                         onClick={() => toggleGrade(grade)}
                       >
@@ -289,12 +289,14 @@ export function SearchModal({
                       </Button>
                     ))}
                   </div>
-                  <Button type="button" size="sm" onClick={() => void search(1)}>
-                    Nach Grad suchen
+                  <Button type="button" size="sm" className="p-4" onClick={() => void search(1)}>
+                    <Search className="size-4" />
+                    Nach Schwierigkeitsgrad filtern
                   </Button>
                 </>
               ) : (
                 <>
+                  <p className="text-sm font-medium">Eigenschaften</p>
                   <div className="flex flex-wrap gap-1" role="group" aria-label="Eigenschaften auswählen">
                     {attributeFilters.map(([value, label]) => (
                       <Button
@@ -309,7 +311,8 @@ export function SearchModal({
                       </Button>
                     ))}
                   </div>
-                  <Button type="button" size="sm" onClick={() => void search(1)}>
+                  <Button type="button" size="sm" className="p-4" onClick={() => void search(1)}>
+                    <Search className="size-4" />
                     Nach Eigenschaften suchen
                   </Button>
                 </>
@@ -379,9 +382,7 @@ export function SearchModal({
                 </Pagination>
               )}
             </div>
-          ) : (mode === "attributes" || mode === "grade") ? (
-            <p className="mt-4 text-sm text-muted-foreground">Wählen Sie mindestens einen Filter und starten Sie die Suche.</p>
-          ) : null}
+          ) : (mode === "attributes" || mode === "grade")}
         </div>
       </DialogContent>
     </Dialog>
