@@ -36,16 +36,12 @@ export async function SiteFooter() {
               Treedom
               <span className="ml-2 text-sm font-normal">Let&apos;s green the planet!</span>
             </a>
-            <a href="https://www.ecopoint-frankenjura.de/" target="_blank" rel="noopener noreferrer" className="mt-12 block text-sm">
-              <Image
-                src="https://www.munichclimbs.de/build/images/advertisement/ecopoint.webp"
-                className="h-14 w-[212px] max-w-full object-contain"
-                width={212}
-                height={56}
-                alt="Von München zum Klettern ins Nördliche Frankenjura? Infos wie das mit ÖPNV geht, bietet Ecopoint Frankenjura."
-              />
-              <p className="mt-2 italic">Von München zum Klettern ins Nördliche Frankenjura? Infos wie das mit ÖPNV geht, bietet Ecopoint Frankenjura.</p>
-            </a>
+            <a href="https://restday.de/reparatur-der-kletterschuhe/" target="_blank" rel="noopener noreferrer" className="mt-12 block text-sm">
+						<Image src="/restday.png" className="max-w-full object-contain" width={212} height={56} alt="Wir reparieren Kletterschuhe aller Weltmarken. Wir sind auch in autorisierter Service von fy. La Sportiva." />
+						<p className="mt-2">
+							<i>Wir reparieren Kletterschuhe aller Weltmarken.</i>
+						</p>
+					</a>
           </div>
         </div>
       </section>
