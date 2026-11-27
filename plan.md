@@ -1,171 +1,92 @@
 # Munichclimbs frontend migration plan
 
-## Purpose
+## Goal and architecture
 
-Move the public frontend from `munich/apps/frontend` to this Next.js project while preserving the current Munichclimbs look, URLs, content, behaviour, accessibility, and search visibility.
+Replace the public Symfony frontend with the existing Next.js application at `munichclimbs.de`. Host the Symfony backoffice and its public API at `munichclimbs.com`, with separate repositories and deployments. Symfony owns the database, Doctrine entities and repositories, migrations, administration, content uploads and public read API. Next.js consumes that API; it does not connect directly to the database or need the PHP domain package.
 
-This plan is intentionally limited to the public frontend. Symfony remains the source of truth and continues to provide its API, uploads, administration, image processing, email, and any backend-only jobs. We will not delete or alter `munich/apps/frontend` until the Next.js replacement is live and verified.
+Keep the existing Symfony frontend available for comparison and rollback until the new frontend has been verified after launch. Migrate the existing Next.js project rather than starting over.
 
-## Current position
+## Status and evidence
 
-### Source: `munich/apps/frontend`
+Status below is based on source inspection and the existing project documentation, not a fresh run or production verification. “Implemented” means code exists; it does not imply acceptance testing has passed. Existing recorded checks in `docs/migration-inventory.md` and `reference-screenshots.md` are useful historical evidence and should be rerun against the current versions before release.
 
-The current frontend provides:
+- **Implemented; verify:** Next.js App Router, TypeScript, Tailwind, shadcn-style components, German/English route families, shared navigation, home, area, rock, latest routes, maps, search, gallery display, metadata, sitemap and robots. The server-only `lib/api.ts` fetches climbing data and uses five-minute revalidation; the search route proxies requests without caching.
+- **Implemented; verify:** Symfony backoffice API Platform read resources and derived home, search, latest routes, top-routes and railway-access endpoints. `docs/migration-inventory.md` maps many API fields to the Next frontend; confirm this against the actual deployed API and current pages.
+- **Incomplete or requires a decision:** email forms, production API and media configuration, legal content, API and route parity, deployment, repository extraction and launch verification.
+- **Removed from scope:** public photo uploads, including the rock gallery contribution flow. Continue to display existing photos and retain backoffice image management. Decide redirects for retired upload URLs and remove public upload links and wording.
+- **Forms:** retain contact and rock improvement forms, sending email only, without storing new submissions in the database. In the existing Symfony frontend, the contact form currently saves a `Contact` before sending email; decide retention of existing records before any removal. The improvement form sends email. In Next, the rock page currently links to `mailto:` and the German Impressum page has no contact form.
 
-- home page with area cards, map, latest topo/routes, closures, and support content;
-- area list pages (`/{area}`) with area information, map, rock filters, grade bars, and rock cards;
-- rock pages (`/{area}/{rock}`) with hero, topo drawings, route lists, route comments, gallery, maps, access/nature content, and contribution flows;
-- global navigation, search, themes, locale switching, footer, privacy/legal pages, grade comparisons, and latest-routes page;
-- canonical URLs, metadata, JSON-LD, translations, redirects, and sitemap support.
+## Decisions and constraints
 
-### Destination: `munichclimbs`
+1. Preserve existing public URLs and search visibility where practical; document and test redirects where they change. German and English remain supported.
+2. Preserve the existing design and shadcn-style interactive primitives, including accessible keyboard behaviour and the shared Tabs appearance. Keep page data and markup server-rendered where practical and interactive client components focused.
+3. Keep API credentials and mail provider secrets on the server. Never send email directly from browser code.
+4. **Open decision:** send form email through a Next.js server endpoint or a Symfony backoffice endpoint. Symfony's existing mailer makes it a useful default to evaluate, but neither option is approved yet. Both forms need server-side validation, spam protection, rate limiting, a configured sender with visitor address in reply-to, and user-visible success/error states.
+5. Backoffice edits should become visible within an agreed freshness window. Existing page data uses 300-second revalidation; verify actual cache behaviour and whether on-demand invalidation is necessary before adding it.
+6. Keep production data and uploads safe: no destructive cleanup, database migration or DNS cutover without a tested backup and rollback procedure.
 
-The project already has Next.js App Router, TypeScript, Tailwind 4, shadcn-compatible primitives, Lucide, Leaflet/React Leaflet, and initial implementations for home, area, rock, navigation, maps, search, cards, topoes, and legal pages. It already reads the public Symfony API at `https://www.munichclimbs.de/api/v1`.
+## Remaining work
 
-This means the work is a controlled parity migration and refinement—not a blank rebuild.
+### 1. Establish a current baseline
 
-## Principles and decisions
+- [ ] Run the Next.js app and Symfony backoffice against a suitable development database/API. Record the exact API URL and environment, without exposing secrets.
+- [ ] Run the available lint, build and relevant checks. Record failures and whether they are pre-existing. Avoid treating historical checked boxes as current test results.
+- [ ] Review `docs/migration-inventory.md`, the backoffice API inventory and `reference-screenshots.md` against the present code. List gaps and remove or mark stale claims.
+- [ ] Compare representative German and English home, area, rock, latest-routes, legal and search journeys with the existing site, including mobile and keyboard behaviour.
 
-1. **API first.** Next.js consumes public Symfony API endpoints; it does not connect directly to the Symfony database.
-2. **Route parity before redesign.** Existing public URLs must resolve in Next.js before a production switch. Visual improvements can follow only when they do not reduce parity.
-3. **Reuse the current design system.** Keep the existing Inter and Chelsea Market brand fonts, theme colours, spacing, card style, Lucide icons, and shadcn primitives. Do not copy Symfony Twig or Stimulus code into React.
-4. **Server-render data by default.** Use React Server Components and Next cache/revalidation for page data. Use client components only for interaction: dialogs, filters, maps, tabs, gallery, theme, and search.
-5. **No big-bang launch.** Implement, compare, test, and release one route family at a time. Keep the Symfony frontend available as rollback until the cutover has settled.
-6. **German and English remain first-class.** The migration must model locale routes and translated metadata/content explicitly rather than treating English as a later feature.
+**Done when:** an updated checklist separates implemented and verified features, missing features, intentional removals and issues to fix.
 
-## Route and feature inventory
+### 2. Align API, media and data ownership
 
-| Current route family | Next.js target | Priority | Notes |
-| --- | --- | --- | --- |
-| `/`, `/en` | `app/page.tsx`, locale route strategy | P0 | Existing home page is a useful base but needs visual/data parity review. |
-| `/{area}`, `/en/{area}` | `app/[slug]/page.tsx` plus locale equivalent | P0 | Existing area page is the first candidate for parity work. |
-| `/{area}/{rock}`, `/en/{area}/{rock}` | `app/[slug]/[rockSlug]/page.tsx` plus locale equivalent | P0 | Existing rock page needs the broadest parity audit. |
-| `/search` | `app/api/search/route.ts` and search dialog | P0 | Preserve name, grade, first-ascent, and attribute searches. |
-| `/neuesteRouten`, `/en/latest-routes` | dedicated route | P1 | Preserve table, filters/pagination, metadata. |
-| `/Impressum`, `/en/impressum` | existing legal route, locale equivalent | P1 | Port locale content exactly. |
-| `/Datenschutz`, `/en/privacy` | existing legal route, locale equivalent | P1 | Port locale content exactly. |
-| grade comparisons | dedicated static routes | P2 | Preserve redirects from old URLs. |
-| gallery data, photo upload, improvements/contact | API-backed flow or temporary Symfony endpoint | P2 | Define ownership before moving forms. |
+- [ ] Verify every page's API fields, filters, relationships, pagination and error responses against the backoffice API, including search, maps, translations, closures, route data, topos, photos and comments. Add or adjust backoffice endpoints only where a documented gap exists.
+- [ ] Test that unpublished or private content is absent from public collection, item and derived endpoints. Preserve read-only access for public climbing data.
+- [ ] Configure the Next server API origin consistently. The current `.env.example` and search proxy refer to `www.munichclimbs.de`, while `lib/api.ts` defaults to `munichclimbs.com` in production; verify actual deployed URLs instead of relying on defaults.
+- [ ] Decide where existing and future uploaded media will be hosted, migrate or expose it there, and replace hard-coded old-site media URLs with consistent configuration. Verify all existing image variants, backoffice uploads and Next image host settings after the domain switch.
+- [ ] Verify cache freshness and error handling, including API outages, empty data, pagination and newly edited content. Configure CORS on the backoffice only for any requests made directly by browsers across origins.
+- [ ] Keep Doctrine, migrations and database-related scheduled jobs with the backoffice. Inventory frontend commands, including travel-time import and weekly reports, and assign each an owner or deliberate retirement.
 
-## Implementation phases
+**Done when:** all selected pages work against the target backoffice API and media host without connecting Next to the database or relying on the old public frontend.
 
-### Phase 0 — Establish the migration contract
+### 3. Restore email-only forms
 
-**Progress:** Items 1–4 are complete. The machine-readable route/API inventory is at `../munich/apps/backoffice/docs/public-frontend-api-inventory.json`; the visual baseline is in `reference-screenshots.md`; the data-gap comparison and proposed sign-off criteria are in `docs/migration-inventory.md`. Item 5 remains a route-level acceptance checklist until each implementation phase is verified.
+- [ ] Choose the mail-sending owner and hosting/provider configuration; document request and response contracts for both forms.
+- [ ] Implement the German and English contact and rock improvement experiences with the existing form fields and rock context as appropriate. Do not introduce public photo upload.
+- [ ] Validate inputs on the server, protect against spam and abusive submission rates, and handle delivery errors without falsely reporting success. Keep secrets server-side and use an authorized sender with reply-to for visitor addresses.
+- [ ] Test valid, invalid, spam/rate-limited and delivery-failure cases; verify received emails and that no new database records are written.
+- [ ] Decide whether to retain existing `Contact` records; do not delete them as part of the migration by default. Update `docs/protected-write-contract.md` to supersede the old photo-upload and Symfony-form ownership assumptions.
 
-1. Make a machine-readable route inventory from the Symfony controllers, including every German/English URL, redirect, HTTP status, canonical URL, title, description, and JSON-LD type.
-2. Capture desktop and mobile reference screenshots for the home page, one area page, and one rock page in both themes.
-3. List every public API endpoint and field used by the Symfony templates, then compare it with `lib/api.ts` and the current TypeScript types.
-4. Record unsupported fields or endpoints as explicit API work items; do not silently omit content.
-5. Agree on acceptance criteria: visual parity where intentional, keyboard usability, responsive layouts, no broken links, equivalent metadata, and acceptable performance budgets.
+**Done when:** both forms send the intended email reliably in both languages and public uploads are absent.
 
-**Deliverable:** `docs/migration-inventory.md` and a checked list of parity requirements.
+### 4. Complete parity and release hardening
 
-### Phase 1 — Make the shared shell visually identical
+- [ ] Close baseline gaps for home, areas, rocks, navigation, search, latest routes, grade comparisons and legal/privacy content. Replace placeholders, including the German `app/impressum/page.tsx` text, with reviewed content.
+- [ ] Check route statuses, redirects, titles, canonical URLs, hreflang, sitemap, robots, Open Graph and structured data against the existing URL inventory. Decide and test legacy upload URL redirects.
+- [ ] Verify responsive layouts, maps, gallery, topo tabs, keyboard and screen-reader access, focus handling, themes and preference persistence. Check actual public content rather than relying on mock data alone.
+- [ ] Add focused automated and browser checks for critical routes, API contract and forms; compare representative mobile performance to the existing site.
+- [ ] Review cookie/analytics behaviour and legal content for the actual deployment configuration.
 
-**Progress:** The shared visual foundation now uses the existing local Inter and Chelsea Market files, frontend theme and grade tokens, compact shadcn Card, Button, and Switch primitives, plus scoped `.typeset` content typography. No Twig templates or Stimulus controllers were copied.
+**Done when:** every agreed route and feature passes its acceptance checks in staging, and omissions are explicitly accepted.
 
-**Data rendering:** Page and layout data are loaded only through the server-only API boundary. Responses use tagged Next fetch caching with a five-minute revalidation window; client components receive data as props and remain limited to interaction such as filters, dialogs, maps, tabs, galleries, theme, and search.
+### 5. Separate and deploy the backoffice
 
-1. Port the Inter and Chelsea Market font files/licensing configuration into `public/fonts` or a suitable Next font setup.
-2. Align `app/globals.css` tokens with the current frontend’s `app.css` and `global.scss`: colours, radii, shadows, typography, dark theme, and the scoped `.typeset` treatment for long-form content.
-3. Finish the site header: home link, menu/sheet, search trigger, theme switch, language switch, settings controls, and focus handling.
-4. Implement the footer and shared legal/navigation links.
-5. Replace any remaining placeholder assets, default Next icons, and hard-coded sample text.
+- [ ] Prepare the Symfony backoffice as its own repository, including its currently shared `packages/domain` code, migrations and required configuration. Update Composer and monorepo-relative paths, including service registration, Doctrine and API mapping, without duplicating the domain into Next.
+- [ ] Establish independent build, configuration, secrets, deployment and rollback procedures for the existing Next repository and the new backoffice repository. Test fresh installs outside the current monorepo layout.
+- [ ] Deploy a staging backoffice with a safe database and media setup and connect a noindex Next preview. Verify admin login, edits, API visibility, image delivery, email forms, scheduled jobs and migrations end to end.
 
-**Acceptance:** Every route can use the common shell without global CSS collisions or layout shifts.
+**Done when:** both repositories can be built and deployed independently, and an edit in backoffice appears correctly on the preview frontend.
 
-### Phase 2 — Stabilise the data layer and content model
+### 6. Cutover and observe
 
-1. Split `lib/api.ts` into focused modules for areas, rocks, routes, topoes, search, content, and media.
-2. Validate API responses at the boundary (for example with Zod) and normalise API Platform/Hydra collections in one place.
-3. Complete TypeScript types for all fields rendered on home, area, and rock pages: translations, closures, facilities, maps, comments, topoes, galleries, route grades, and access information.
-4. Set deliberate caching and revalidation per resource. Use tags and on-demand revalidation when the backend can notify Next; otherwise retain short, safe revalidation windows.
-5. Make image URL construction a single utility so image sizes, fallbacks, and Next image configuration remain consistent.
+- [ ] Prepare backup, DNS and routing changes, TLS, redirect rules, monitoring and a tested rollback. Confirm the API and media endpoints remain reachable when `munichclimbs.de` moves to Next.
+- [ ] Route `munichclimbs.de` to Next and `munichclimbs.com` to the Symfony backoffice/API. Verify admin access, public routes, redirects, forms, assets, sitemap, errors and cache refresh immediately after cutover.
+- [ ] Monitor errors, 404s, delivery and search indexing during an agreed observation period. Retain the old Symfony frontend as a rollback option until the period is complete.
+- [ ] Only after sign-off, retire obsolete frontend code and infrastructure in a separate reviewed change.
 
-**Acceptance:** Page components never parse raw Hydra responses or construct media URLs ad hoc.
+**Done when:** both sites run independently in production, agreed features work, the monitoring period is complete and rollback is no longer required.
 
-### Phase 3 — Complete the home page
+## References
 
-1. Compare the existing `app/page.tsx` and components against `templates/frontend/index.html.twig` feature by feature.
-2. Bring area cards, grade charts, map dialog, closures, latest topo, latest routes, support card, responsive grid, and loading states to parity.
-3. Add route metadata, JSON-LD, canonical/alternate locale links, and sitemap entries.
-4. Optimise images and map loading so the map is deferred until requested where possible.
-
-**Acceptance:** The home page matches the current public site’s content and interaction on desktop/mobile, without requiring Symfony-rendered HTML.
-
-### Phase 4 — Complete area pages
-
-1. Finalise the compact area header introduced in the current Symfony frontend: area title, information menu, map access, Kletterkonzeption, Top 100 routes, and filter controls in one responsive card.
-2. Port the filter behaviour as a small client component: child-friendly, sun, rain shelter, train, and train+bike. Keep filtering local to already-rendered rock data unless data size proves that server filtering is necessary.
-3. Match rock list cards, previews, grade strips, seasonal closure indicators, links, and accessible live result count.
-4. Port the area map, including custom Lucide-derived parking/rock markers and the red dotted parking-to-rock path.
-5. Add empty, loading, error, and no-result states.
-
-**Acceptance:** `/{area}` is visually and functionally equivalent to the Symfony version at all breakpoints, including keyboard and touch use.
-
-### Phase 5 — Complete rock pages
-
-1. Match the rock hero, breadcrumb, rock information sheet, information sections, and mobile navigation behaviour.
-2. Port topoes, drawing overlays, route grouping/tabs, grade display preference, route parameter icons, route information dialogs, comments, video links, and accessibility semantics.
-3. Port rock/parking maps and their custom markers. Ensure Leaflet is client-only and does not affect server rendering.
-4. Port gallery/lightbox behaviour with a React-compatible library or a small, accessible dialog implementation; do not carry over old browser-global gallery code.
-5. Implement seasonal closure, access/nature/flower content, map, and contribution sections.
-
-**Acceptance:** A representative rock with multiple topoes, comments, gallery images, closure data, and maps has no missing content or broken interaction.
-
-### Phase 6 — Search, navigation, locale, and preferences
-
-1. Rebuild the global search dialog and API route with the current modes: name, grades, first ascent, and attribute filters, including pagination where needed.
-2. Implement lazy area/rock navigation using API data and React state/cache instead of the Symfony HTML endpoint.
-3. Implement a locale strategy (`/en/...` parity or a locale segment architecture with redirects) and locale-aware route helpers.
-4. Persist theme and grade-display preferences with accessible controls and no flash of the incorrect theme.
-5. Add prefetching only where it improves real navigation; avoid eager prefetching of image-heavy rock pages.
-
-**Acceptance:** Search and navigation have the same results, routes, preferences, and keyboard behaviour as the current frontend.
-
-### Phase 7 — Static, form, and integration pages
-
-1. Port latest routes, legal pages, grade comparisons, and static informational pages.
-2. Decide each interactive form’s temporary owner:
-   - keep Symfony as a dedicated API/form endpoint;
-   - expose a secure backend API designed for Next; or
-   - defer the frontend until the backend contract is ready.
-3. Preserve CSRF, upload validation, rate limiting, email delivery, and spam protection. Never move these concerns into browser-only code.
-4. Implement cookie consent with the same privacy choices and document any legal wording changes for review.
-
-**Acceptance:** All public links and essential contribution flows work or redirect deliberately, with no hidden dependency on Twig pages.
-
-### Phase 8 — SEO, accessibility, performance, and quality
-
-1. Generate `sitemap.xml`, robots rules, canonical URLs, `hreflang` alternates, Open Graph/Twitter metadata, and JSON-LD from Next.js.
-2. Audit headings, landmarks, dialogs, menu buttons, focus traps, contrast, reduced motion, keyboard navigation, and screen-reader announcements.
-3. Set image `sizes`, priority only for LCP images, lazy-load maps/gallery code, and measure JavaScript/image payloads.
-4. Add automated coverage for URL helpers, API normalisation, grade/filter logic, and critical route rendering; add browser checks for home/area/rock/search paths.
-5. Compare Lighthouse/mobile performance with the production Symfony frontend and resolve regressions before launch.
-
-**Acceptance:** No critical accessibility issues, no broken structured data, and no material performance regression on representative mobile connections.
-
-### Phase 9 — Cutover and retirement
-
-1. Deploy Next.js to a staging hostname with production API read access and noindex protection.
-2. Run a route-by-route parity checklist, crawl internal links, and test real devices and browsers.
-3. Configure hosting/reverse-proxy routing so public frontend requests reach Next.js while `/api`, admin/backoffice, uploads, and backend jobs continue to reach Symfony.
-4. Add permanent redirects for every changed route; monitor 404s, API errors, Web Vitals, search-console reports, and user feedback.
-5. Keep the Symfony frontend rollback path for an agreed observation period. Only then remove obsolete Symfony frontend templates, assets, controllers, and build tooling in a separate, reviewed cleanup change.
-
-**Acceptance:** Next.js serves all public frontend routes in production; Symfony continues to serve only backend/API responsibilities required by the product.
-
-## Suggested execution order
-
-1. Phase 0: inventory and acceptance criteria.
-2. Phases 1–2: shell and dependable data layer.
-3. Phase 4: area pages first, since this is the page currently being refined and most of its destination structure already exists.
-4. Phase 5: rock pages.
-5. Phase 3: home-page parity refinements.
-6. Phases 6–8: cross-cutting features and hardening.
-7. Phase 9: staged release and only then legacy cleanup.
-
-## Definition of complete
-
-The Next.js project is the public frontend only when every P0 route has parity, all public URLs and SEO signals are preserved, no client-side interaction depends on Symfony-rendered HTML, backend responsibilities remain secure and owned by Symfony/API services, monitoring shows a stable cutover, and a tested rollback path has expired.
+- `docs/migration-inventory.md`: prior read API and parity inventory; refresh its status against current code.
+- `docs/protected-write-contract.md`: prior write-flow assumptions; update for email-only forms and removal of public uploads.
+- `reference-screenshots.md`: visual comparison references.
+- `../munich/apps/backoffice/docs/public-frontend-api-inventory.json`: existing route/API inventory, if available in the local checkout.
