@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
-import { Button } from "@/components/ui/button"
 import {
   Field,
   FieldGroup,
 } from "@/components/ui/field"
 import { ContactFormValidation } from "@/components/contact-form-validation"
+import { ContactFormSubmit } from "@/components/contact-form-submit"
 
 export const metadata: Metadata = {
   title: "Impressum",
@@ -68,7 +68,7 @@ export default function ImpressumPage() {
           <FieldGroup>
             <ContactFormValidation />
             <Field orientation="horizontal">
-              <Button type="submit">Nachricht senden</Button>
+              <ContactFormSubmit />
             </Field>
           </FieldGroup>
         </form>
