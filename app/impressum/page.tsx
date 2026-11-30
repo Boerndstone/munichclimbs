@@ -1,4 +1,10 @@
 import type { Metadata } from "next"
+import { Button } from "@/components/ui/button"
+import {
+  Field,
+  FieldGroup,
+} from "@/components/ui/field"
+import { ContactFormValidation } from "@/components/contact-form-validation"
 
 export const metadata: Metadata = {
   title: "Impressum",
@@ -13,47 +19,60 @@ export const metadata: Metadata = {
 }
 
 export default function ImpressumPage() {
+  async function createPost(formData: FormData) {
+    "use server";
+    const name = formData.get('name')
+    console.log(name);
+  }
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-medium">Impressum</h1>
-
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">1. Verantwortliche Stelle</h2>
-        <p className="text-muted-foreground">
-          Verantwortlich für die Datenverarbeitung auf dieser Website ist [Name/Anschrift einfügen].
+        <p>
+          <span className="font-semibold">Copyright:</span><br />
+          © 2013 munichclimbs.com<br />
+          Alle Rechte vorbehalten.
         </p>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">2. Erhebung und Speicherung personenbezogener Daten</h2>
-        <p className="text-muted-foreground">
-          Beim Aufruf unserer Website werden durch den Browser automatisch Informationen an den Server
-          gesendet. Diese umfassen u. a. Datum und Uhrzeit des Zugriffs, IP-Adresse und angeforderte
-          Seiten. Eine Zuordnung zu einer bestimmten Person ist ohne zusätzliche Daten nicht möglich.
+        <p>Inhaltlich verantwortlich gemäß § 6 MDStV:</p>
+        <p>
+          Bernd Ullmann<br />
+          Petra-Kelly-Str. 29<br />
+          80797 München<br />
+          <a href="mailto:admin@munichclimbs.de" className="text-sky-700 underline-offset-2 hover:underline dark:text-sky-400">admin@munichclimbs.de</a>
         </p>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">3. Cookies</h2>
-        <p className="text-muted-foreground">
-          Sofern wir Cookies einsetzen, werden Sie an entsprechender Stelle darauf hingewiesen.
-          Sie können Ihren Browser so einstellen, dass Sie über die Speicherung von Cookies
-          informiert werden und diese einzeln erlauben oder ablehnen können.
+        <p>
+          Konzeption und Design:<br />
+          Bernd Ullmann
         </p>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">4. Ihre Rechte</h2>
-        <p className="text-muted-foreground">
-          Sie haben das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der
-          Verarbeitung Ihrer personenbezogenen Daten. Bei Fragen wenden Sie sich bitte an die
-          verantwortliche Stelle.
+        <p>
+          Technische Umsetzung:<br />
+          Bernd Ullmann | <a href="https://www.berndullmann.de" className="text-sky-700 underline-offset-2 hover:underline dark:text-sky-400" rel="noopener noreferrer">www.berndullmann.de</a>
         </p>
+        <hr className="my-8 border-0 border-t border-gray-200 dark:border-gray-700"/>
+        <h2 className="text-lg font-semibold">WICHTIGE HINWEISE:</h2>
+        <p>
+          Klettern ist eine Risikosportart, Fehler beim Ausüben der Sportart können mit schweren Verletzungen oder sogar tödlich enden.
+          <br />
+          Die Informationen auf www.munichclimbs.de sind nach bestem Wissen recherchiert. Trotzdem können Fehler und Ungenauigkeiten NICHT vollständig ausgeschlossen werden.
+          <br />
+          Alle Angaben erfolgen ohne Gewähr. Eine Haftung für Schäden, die sich aus der Verwendung der veröffentlichten Inhalte ergeben, ist ausgeschlossen.<br />
+          Die Website www.munichclimbs.de ist ein freiwilliges NICHT-kommerzielles Informationsangebot über die Klettergebiete rund um München.
+        </p>
+        <i className="text-sm pt-4">
+          Stand: {new Date().toLocaleDateString("de-DE")}
+        </i>
+        <hr className="my-8 border-0 border-t border-gray-200 dark:border-gray-700"/>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Kontakt</h2>
+				<p className="mb-4 text-sm text-gray-600 dark:text-gray-400">Du hast Fragen, Anregungen, Ergänzungen? Bitte schreib uns!</p>
+        <form action={createPost}>
+          <FieldGroup>
+            <ContactFormValidation />
+            <Field orientation="horizontal">
+              <Button type="submit">Nachricht senden</Button>
+            </Field>
+          </FieldGroup>
+        </form>
       </section>
-
-      <p className="text-sm text-muted-foreground pt-4">
-        Stand: {new Date().toLocaleDateString("de-DE")}
-      </p>
     </div>
   )
 }
