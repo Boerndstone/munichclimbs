@@ -3,8 +3,9 @@ import {
   Info,
   ArrowUp10,
   Skull,
-  TriangleAlert,
-  AlertTriangle
+  AlertTriangle,
+  Trash2,
+  Star
 } from "lucide-react"
 
 import type { RouteSummary, TopoSummary } from "@/lib/api"
@@ -122,8 +123,15 @@ function RouteTable({ routes, comments }: { routes: RouteSummary[]; comments: Pu
                   <td className="px-2 py-1 align-middle lg:min-w-0 lg:whitespace-nowrap lg:px-2.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-1 lg:flex-nowrap lg:gap-y-0">
                       <span className="min-w-0 max-w-full shrink font-medium lg:truncate" title={route.name}>{route.name}</span>
-                      {route.protection === 2 && <AlertTriangle className="size-4 text-red-700" /> }
-                      {route.protection === 3 && <Skull className="size-4" /> }
+                      {route.rating === -1 && <Trash2 className="size-4" /> }
+                      {Array.from({ length: route.rating ?? 0 }, (_, index) => (
+                        <Star key={index} className="size-4 text-yellow-700 dark:text-yellow-400" />
+                      ))}
+                      {route.protection === 2 ? (
+                        <AlertTriangle className="size-4 text-red-700 dark:text-red-400" />
+                      ) : route.protection === 3 ? (
+                        <Skull className="size-4" />
+                      ) : null}
                       {route.climbingStyle?.includes("multi-pitch") && <ArrowUp10 className="size-4" />}
                     </div>
                   </td>
@@ -197,7 +205,7 @@ export function RockTopoSections({ topos, routes, comments }: { topos: TopoSumma
 
   return (
     <section className="min-w-0" aria-label="Routen nach Topo">
-      {orderedTopos.length > 0 && (
+      {orderedTopos.length > 1 && (
         <TopoTabs
           items={[
             ...orderedTopos.map((topo) => ({ id: `topo-${topo.id}`, label: topo.name })),
