@@ -1,5 +1,11 @@
 import Image from "next/image"
-import { Info } from "lucide-react"
+import {
+  Info,
+  ArrowUp10,
+  Skull,
+  TriangleAlert,
+  AlertTriangle
+} from "lucide-react"
 
 import type { RouteSummary, TopoSummary } from "@/lib/api"
 import type { PublicComment } from "@/types/public-content"
@@ -97,6 +103,8 @@ function topoPathEndpoint(d: string): [number, number] | undefined {
 }
 
 function RouteTable({ routes, comments }: { routes: RouteSummary[]; comments: PublicComment[] }) {
+
+  console.log(routes);
   if (!routes.length) {
     return <p className="p-4 text-sm text-muted-foreground">Für diesen Bereich sind noch keine Routen veröffentlicht.</p>
   }
@@ -114,7 +122,9 @@ function RouteTable({ routes, comments }: { routes: RouteSummary[]; comments: Pu
                   <td className="px-2 py-1 align-middle lg:min-w-0 lg:whitespace-nowrap lg:px-2.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-1 lg:flex-nowrap lg:gap-y-0">
                       <span className="min-w-0 max-w-full shrink font-medium lg:truncate" title={route.name}>{route.name}</span>
-                      {route.climbingStyle?.includes("multi-pitch") && <span className="ml-2 text-xs font-normal text-muted-foreground">Mehrseillänge</span>}
+                      {route.protection === 2 && <AlertTriangle className="size-4 text-red-700" /> }
+                      {route.protection === 3 && <Skull className="size-4" /> }
+                      {route.climbingStyle?.includes("multi-pitch") && <ArrowUp10 className="size-4" />}
                     </div>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">{route.grade ?? "–"}</td>
